@@ -1,0 +1,97 @@
+# DragonGearBot Phase 1A
+
+Independent Python 3.10+ Discord prefix bot. DiceGear supplies behavioral reference only; it is never imported. No character sheets, Google integration or Phase 1B code is included. The production prefix remains undecided: **you must configure it**. `dg.` is rejected to prevent DiceGear collisions.
+
+## Local setup
+
+For a new checkout, from this directory in PowerShell (preserve any existing working `.venv`):
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python -m pip install -e '.[dev]'
+.\.venv\Scripts\python -m pytest -q
+```
+
+Dependency installation needs package-index access; tests need no credentials or external network. Phase 1A-C verified this installation in a separate `.venv-closeout` using Python 3.10.8 with `include-system-site-packages = false`, leaving the working `.venv` unchanged. `pip check`, all 114 tests and compileall passed. Runtime pins remain in `pyproject.toml`; resolved transitive versions are recorded in [closeout evidence](docs/PHASE_1A_C_CLOSEOUT.md), without a lockfile or bit-for-bit reproducibility claim.
+
+Create a **separate** Discord application and bot manually in the [Discord developer portal](https://discord.com/developers/applications). Enable **Message Content Intent** on its Bot page. Invite it using the bot OAuth scope, with View Channels, Send Messages and Embed Links in intended channels (and Send Messages in Threads if used there). It does not need Administrator or Manage Messages. Configure your own separate token and optionally your own user ID; no IDs or secrets from DiceGear were copied.
+
+Export environment variables in the launching shell (the `.env.example` file documents them; `.env` files are **not** automatically read). Keep credentials in your local configuration; never commit them. Only the placeholder `.env.example` belongs in the baseline:
+
+```powershell
+$env:DRAGONGEAR_TOKEN = '<your separate bot token>'
+$env:DRAGONGEAR_PREFIX = 'dgb.' # LOCAL EXAMPLE ONLY; final prefix undecided
+$env:DRAGONGEAR_DB_PATH = 'data/dragongear.sqlite3'
+# Optional: use your own Discord user ID for explicit-seed authorization.
+# $env:DRAGONGEAR_OWNER_ID = '<your user ID>'
+.\.venv\Scripts\python -m dragongear
+```
+
+Token and prefix are required. Empty/whitespace prefixes, `dg.` (including case/outer-whitespace variants), and prefixes over 32 characters are rejected. Owner must be a positive integer if supplied. Default DB is `data/dragongear.sqlite3`; parents and schema are created explicitly at startup. Choose a new database path; never point this application at another bot's data. Startup creates rotating `logs/dragongear.log` (1 MB plus three backups). Application error logs contain exception types, not messages, expressions, seeds or tokens. No runtime database or log files are created on import.
+
+## Commands
+
+These examples use **local example prefix `dgb.` only**:
+
+```text
+dgb.help
+dgb.roll adv + 5 # attack # second comment marker is retained
+dgb.r 4/3
+dgb.iterroll 3 "1d20 + 5" 15
+dgb.rrr 3 std
+dgb.batchroll "1d20 + 5" "Sword attack" 2d6 "Damage"
+dgb.multiroll std "First" adv "Second"
+dgb.randchar
+dgb.rc DnD 5e Easy
+dgb.rc DnD 5e Daring
+dgb.rc DBU
+dgb.rc All-Star
+dgb.macro save attack 1d20 + 5
+dgb.m save "damage roll" 2d6 + 3
+dgb.macro roll attack
+dgb.macro list
+dgb.macro stats
+dgb.macro delete attack
+dgb.seed
+dgb.seed 12345
+```
+
+`roll`/`r` consumes the remaining text and splits only at the first `#`; comment text is never expanded. `iterroll`/`rrr` takes count, one expression token (double-quote if it has spaces), then optional integer DC. Omitted DC or 0 disables comparisons; total equal to DC succeeds. Negative DC and nonpositive count fail. `batchroll` aliases are `multiroll`, `br`, `mr`, `batch`. **Multiroll means batch, not iterative**. Alternate expression and label tokens, quoting each token containing spaces; 1–25 pairs. Every label is required. Batch output has no implicit total or target comparison. All results are computed before any success response is sent; RNG is not rolled back on a later evaluation failure.
+
+`randchar`/`rc` takes the remaining preset name without quotes. Presets: DnD 5e (default, 6 × `4d6K3`), DnD 5e Easy (6 × `2d20K1`), DnD 5e Daring (6 × `1d20`), DBU (7 × `1d8`), All-Star (9 × `2d4`). Names are exact and case-sensitive. Unknown names visibly fall back to DnD 5e.
+
+`macro`/`m` names are exact and case-sensitive, private to each Discord user ID, and may be quoted if they contain spaces. Save consumes the remaining expression text; **do not add outer quotes to that remainder**. Saving defers syntax validation and consumes no RNG. Overwriting resets uses to zero. A successful roll increments once in the same SQLite write transaction; invalid rolls do not increment. Send failures after evaluation do not undo the count. List sorts by name; stats sorts by uses descending then name. Data persists across restart; the bot never reads or migrates DiceGear JSON.
+
+`seed` is hidden from ordinary help. Without a number any user can reseed using system nanosecond time. An explicit integer requires the configured `DRAGONGEAR_OWNER_ID`; unauthorized explicit seeds produce an error. Seeds are never echoed publicly. RNG state is shared in the bot process; reseeding does not improve odds. Individual rolls, whole iterative/batch operations and reseeds share one process-wide lock. There is no automatic per-roll reseeding.
+
+## Dice syntax and limits
+
+`py-rolldice` is the only evaluator. Supported: literal arithmetic `+ - * / // %`, parentheses, unary signs, finite decimal values, standard `NdS`/`dS` dice, mixed dice, keep-highest `K` and keep-lowest `k` (optional count; must keep at least one and fewer than all dice), and finite **single** reroll `r`, `rN`, `r<N`, `r>N`. Fractional totals such as `4/3` remain fractional. Operator case is preserved. Library whitespace normalization is respected, including whitespace within a dice term. All input must pass a complete lexical safety gate; syntax/evaluation validity remains the library's responsibility.
+
+Standalone lowercase aliases: `std=1d20`, `adv=2d20K1`, `dis=2d20k1`, `reg=1d10`, `best=2d10K1`, `worst=2d10k1`. Unrelated words and uppercase aliases are unchanged.
+
+Disabled in Phase 1A: powers (`**`, `^`), explosions/penetration (`!`), repeated rerolls (`R`, including impossible predicates), function calls, percentile `d%`, inline success/failure comparisons, individual `a/s/m` modifiers and other unlisted syntax. `X/x` drop is also disabled: installed 0.4.0 sums the dropped slice rather than the retained slice, conflicting with its displayed explanation. Use `K/k` to express the desired retained dice. No replacement evaluator or dependency patch is introduced. Ordinary bounded lowercase rerolls remain supported; comparison bounds follow the installed library.
+
+| Environment setting | Default | Allowed range / meaning |
+|---|---:|---|
+| `DRAGONGEAR_MAX_LENGTH` | 256 | 1–256 original and expanded expression characters |
+| `DRAGONGEAR_MAX_DICE` | 1000 | 1–1000 total base dice across all terms per expression |
+| `DRAGONGEAR_MAX_SIDES` | 1000 | 1–1000 sides per die |
+| `DRAGONGEAR_MAX_ITERATIONS` | 25 | 1–25 |
+| `DRAGONGEAR_MAX_WORK` | 2500 | 1–2500 aggregate worst-case random draws per command; single rerolls charged twice |
+| `DRAGONGEAR_OUTPUT_SIZE` | 1800 | 512–1800 characters per plain message / rendering budget |
+| `DRAGONGEAR_CONCURRENCY` | 2 | 1–8 admitted worker operations; excess requests fail as busy |
+
+Limits can be lowered within these verified ceilings. Batch remains 1–25 entries; labels 1–256 characters. Macro names 1–128, stored expressions 1–256 characters; execution applies configured dice limits. Commands have a shared per-user rate limit of 5 per 10 seconds. Work runs in a bounded thread pool with admission before submission, including SQLite work; cancellation retains admission until actual worker completion. No thread timeout is used as a safety claim. The accepted language excludes looping dice forms, expensive functions and powers; fixed expression length bounds parsing, numeric literals and arithmetic size. SQLite lock timeout is 5 seconds; storage contention produces a concise retry error.
+
+Plain output splits safely; embed results use one bounded field per embed. Totals precede explanations so truncation retains totals, and `[truncated]` identifies shortened detail. Mentions and reply pings are disabled globally and on command sends. Original explanations remain unchanged in result objects; presentation replaces multiplication with `×` and formats dropped dice with strikethrough. No critical-hit automation, message deletion or game-specific dedicated commands are present. DM and guild logic share the same commands. Very long batches can create up to 25 result messages and Discord transport failures can interrupt their delivery; completed dice evaluations cannot be undone.
+
+## Attribution and verification
+
+Behavioral reference: the user's read-only `RollBot/DiceGear.py`, specifically general rolls, macro commands, stat presets and explanation formatting. This is a separately installed application with its own startup, configuration and SQLite storage. No license for this repository is asserted or invented.
+
+Verified installed dependency metadata: `discord.py 2.3.1` declares MIT; `regex 2023.3.23` declares Apache Software License; `pytest 9.0.2` declares MIT in `License-Expression`. `py-rolldice 0.4.0`, by Finian Blackett, has `License: UNKNOWN`, a GPLv3 classifier, and an included `dist-info/LICENSE` headed **GNU LESSER GENERAL PUBLIC LICENSE, Version 3**. This inconsistent upstream metadata is disclosed rather than assigned a new interpretation. Preserve the package's license files when distributing dependencies. See [py-rolldice package](https://pypi.org/project/py-rolldice/0.4.0/) and its [upstream source](https://github.com/ThePlasmaRailgun/py-rolldice).
+
+Tests exercise both actual library behavior and deterministic injected results, temporary SQLite databases, concurrency, real discord.py parsing with fake messages/contexts, and startup with fake transport. Tests block external network connections and restore shared RNG state. See [Phase 1A completion evidence](docs/PHASE_1A_IMPLEMENTATION.md) for the acceptance matrix and exact environment.
+
+The user reported **18/18 manual functional checks passing** after Phase 1A. See [acceptance provenance](docs/PHASE_1A_ACCEPTANCE.md) for the exact checklist, fresh offline regression evidence and live edge cases that were not separately reported. Phase 1A-C did not connect to Discord or deploy anything. Stop here; Phase 1B requires separate authorization.
