@@ -4,7 +4,10 @@ from pathlib import Path
 from .config import Config
 
 
-def main():
+def main(argv=None):
+    if argv:
+        from .sheets.diagnostics import main as diagnostic_main
+        raise SystemExit(diagnostic_main(argv))
     try:
         config = Config.from_env()
     except ValueError as error:
@@ -25,4 +28,5 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    import sys
+    main(sys.argv[1:])

@@ -22,3 +22,11 @@ htmlcov/
 .mypy_cache/
 /data/
 /logs/
+# Defense in depth: service-account keys must still live outside this repository.
+/credentials/
+/secrets/
+service-account*.json
+service_account*.json
+*.credentials.json
+*.pem
+*.key

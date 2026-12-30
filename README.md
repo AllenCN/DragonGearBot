@@ -1,6 +1,6 @@
 # DragonGearBot Phase 1A
 
-Independent Python 3.10+ Discord prefix bot. DiceGear supplies behavioral reference only; it is never imported. No character sheets, Google integration or Phase 1B code is included. The production prefix remains undecided: **you must configure it**. `dg.` is rejected to prevent DiceGear collisions.
+Independent Python 3.10+ Discord prefix bot, with optional standalone Phase 1B read-only Sheets diagnostics. DiceGear supplies behavioral reference only; it is never imported. Character importing and Discord character commands are not implemented. The production prefix remains undecided: **you must configure it**. `dg.` is rejected to prevent DiceGear collisions.
 
 ## Local setup
 
@@ -94,4 +94,40 @@ Verified installed dependency metadata: `discord.py 2.3.1` declares MIT; `regex 
 
 Tests exercise both actual library behavior and deterministic injected results, temporary SQLite databases, concurrency, real discord.py parsing with fake messages/contexts, and startup with fake transport. Tests block external network connections and restore shared RNG state. See [Phase 1A completion evidence](docs/PHASE_1A_IMPLEMENTATION.md) for the acceptance matrix and exact environment.
 
-The user reported **18/18 manual functional checks passing** after Phase 1A. See [acceptance provenance](docs/PHASE_1A_ACCEPTANCE.md) for the exact checklist, fresh offline regression evidence and live edge cases that were not separately reported. Phase 1A-C did not connect to Discord or deploy anything. Stop here; Phase 1B requires separate authorization.
+The user reported **18/18 manual functional checks passing** after Phase 1A. See [acceptance provenance](docs/PHASE_1A_ACCEPTANCE.md) for the exact checklist, fresh offline regression evidence and live edge cases that were not separately reported. Phase 1A-C did not connect to Discord or deploy anything; Phase 1B was separately authorized afterward.
+
+## Phase 1B: optional read-only Sheets diagnostic
+
+Phase 1B and 1B-R are **accepted**. The user completed the actual service-account-backed **B12 checks, 8/8 passing**, and confirmed no spreadsheets were modified; see [sanitized acceptance evidence](docs/PHASE_1B_ACCEPTANCE.md). It does not add Discord commands, import characters or change a spreadsheet. No-argument `python -m dragongear` still starts the existing bot with its existing configuration. Help/diagnostics use a separate CLI path without Discord tokens, SQLite, bot workers or live bot logs:
+
+```powershell
+# Fresh checkout only: preserve all existing environments; do not recreate them.
+python -m venv .venv-phase1b
+.\.venv-phase1b\Scripts\python -m pip install -e '.[dev,sheets]'
+.\.venv-phase1b\Scripts\python -m pip check
+.\.venv-phase1b\Scripts\python -m pytest -q
+.\.venv-phase1b\Scripts\python -m dragongear --help
+.\.venv-phase1b\Scripts\python -m dragongear sheets inspect --help
+```
+
+Dice-only installs can omit the `sheets` extra. Direct optional pins are google-api-python-client 2.170.0, google-auth 2.32.0 and requests 2.32.3; the original runtime/dev pins and package version 0.1.0 are unchanged. Python 3.10.8 installation/tests passed, but the resolved Google API-core dependency warns that Python 3.10 is no longer supported for its future updates. See the report for the full resolution and limitations.
+
+**User-run setup only:** create a dedicated Google Cloud project/service account and enable the Sheets API. Create a service-account JSON key only if organization policy permits; if key creation is prohibited, stop live acceptance and report the restriction. Store the key **outside this repository** and restrict OS access to your own account (Windows Security permissions; no group/public access). Never paste credentials into chat or copy them into fixtures. Share each selected workbook with the service-account email as **Viewer**; public-link sharing is unnecessary. The diagnostic never prints the email, key or tokens. Windows ACL verification is a manual setup requirement; POSIX files with group/other permission bits are rejected.
+
+```powershell
+$env:DRAGONGEAR_GOOGLE_CREDENTIALS = '<absolute path outside repository>/service-account.json'
+.\.venv-phase1b\Scripts\python -m dragongear sheets inspect '<spreadsheet ID or canonical URL>'
+$LASTEXITCODE
+```
+
+This environment variable is a **file path**, not JSON or a token. `.env.example` remains documentation only; no dotenv loading, ADC fallback, browser consent or domain-wide delegation is added. Only `https://www.googleapis.com/auth/spreadsheets.readonly` is requested. The custom bounded HTTP adapter permits Sheets GET and the fixed OAuth token endpoint, disables automatic redirects/retries and does not inherit proxy/netrc credentials. Networks requiring an authenticated proxy are not supported by this adapter.
+
+Bare IDs (1–256 ASCII letters/digits/underscore/hyphen) and exact `https://docs.google.com/spreadsheets/d/<id>` URLs with optional `/edit` or `/view` and query/fragment are supported. The fragment/gid is ignored: detection is workbook-level. Published links, arbitrary hosts, Drive links, credentials/ports, encoded/traversal/extra path segments and invalid references are rejected locally; the supplied URL is never fetched.
+
+Diagnostics display only the sanitized workbook title, system/template/status, constant structural evidence, read-only access and `Character import: Not implemented`. Exit codes: **0** recognized; **2** invalid input/credentials configuration/missing optional dependencies; **3** authentication/access; **4** API configuration/transient/network/malformed response; **5** unsupported/ambiguous. Unknown CLI arguments produce safe usage rather than starting the bot. No raw grid, formulas, service-account email or full reference IDs are logged. Do not enable verbose third-party HTTP debug logging around credentials.
+
+Phase 1B-R reconciles `dnd5e_v0_1`, `dnd5e_v0_2`, `sw5e_v0_1_1` and `dbznd5e_v0_1` against supplied structural evidence. Five independent sanitized reference analogs are tested offline; the user subsequently verified all five live reference roles and three negative cases with DragonGearBot's dedicated service account. The bounded plan is one metadata request and two seven-range batches, at most **226 cells/mode, 452 total**. Exact literal/checkbox/table predicates, named tokens, qualified/local A1 checks and conflicts are in [template detection](docs/SHEET_TEMPLATE_DETECTION.md); earlier provisional assumptions are retained there only as labeled history. Missing/edited/localized structures fail closed. Recognition is structural, not character validation/importing or proof of formula/named-range integrity. Service-account sharing is not per-Discord-user authorization.
+
+The completed live evidence is user-run/reported, not agent-run; no live IDs or credential paths are repeated here and closeout did not repeat live access. See [Phase 1B closeout](docs/PHASE_1B_CLOSEOUT.md) for fresh offline verification, preservation and the exact baseline proposal. Project version remains **0.1.0**; **v0.2.0 is a recommendation requiring separate release approval**, not an already-created release. Phase 1C is not implemented or authorized.
+
+The current correction-pass results are in [Phase 1B-R implementation evidence](docs/PHASE_1B_R_IMPLEMENTATION.md): 1,495 offline tests pass, including all 114 unchanged baseline tests. Authentication, transport, dependencies and exit classifications were not changed during reconciliation.

@@ -4,12 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dragongearbot"
-version = "0.1.0"
+version = "0.2.0"
 requires-python = ">=3.10"
 dependencies = ["py-rolldice==0.4.0", "discord.py==2.3.1"]
 
 [project.optional-dependencies]
 dev = ["pytest==9.0.2"]
+sheets = ["google-api-python-client==2.170.0", "google-auth==2.32.0", "requests==2.32.3"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
