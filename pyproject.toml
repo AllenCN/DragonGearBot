@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dragongearbot"
-version = "0.2.0"
+version = "0.3.0"
 requires-python = ">=3.10"
 dependencies = ["py-rolldice==0.4.0", "discord.py==2.3.1"]
 

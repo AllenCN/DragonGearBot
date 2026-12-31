@@ -1,6 +1,6 @@
-# DragonGearBot Phase 1A
+# DragonGearBot
 
-Independent Python 3.10+ Discord prefix bot, with optional standalone Phase 1B read-only Sheets diagnostics. DiceGear supplies behavioral reference only; it is never imported. Character importing and Discord character commands are not implemented. The production prefix remains undecided: **you must configure it**. `dg.` is rejected to prevent DiceGear collisions.
+Independent Python 3.10+ Discord prefix bot, with optional standalone read-only Sheets inspection and transient character preview. Phase 1C-A (including reconciliation) is functionally accepted and baseline-ready for review; declared/installed version remains **0.2.0**, with no new release created. DiceGear supplies behavioral reference only; it is never imported. Persistent character importing, registration and Discord character commands are not implemented. The production prefix remains undecided: **you must configure it**. `dg.` is rejected to prevent DiceGear collisions.
 
 ## Local setup
 
@@ -110,7 +110,7 @@ python -m venv .venv-phase1b
 .\.venv-phase1b\Scripts\python -m dragongear sheets inspect --help
 ```
 
-Dice-only installs can omit the `sheets` extra. Direct optional pins are google-api-python-client 2.170.0, google-auth 2.32.0 and requests 2.32.3; the original runtime/dev pins and package version 0.1.0 are unchanged. Python 3.10.8 installation/tests passed, but the resolved Google API-core dependency warns that Python 3.10 is no longer supported for its future updates. See the report for the full resolution and limitations.
+Dice-only installs can omit the `sheets` extra. Direct optional pins are google-api-python-client 2.170.0, google-auth 2.32.0 and requests 2.32.3; original runtime/dev pins remain unchanged. Current package version is 0.2.0; earlier Phase 1B reports retain their historical version context. Python 3.10.8 installation/tests passed, but the resolved Google API-core dependency warns that Python 3.10 is no longer supported for its future updates. See the report for the full resolution and limitations.
 
 **User-run setup only:** create a dedicated Google Cloud project/service account and enable the Sheets API. Create a service-account JSON key only if organization policy permits; if key creation is prohibited, stop live acceptance and report the restriction. Store the key **outside this repository** and restrict OS access to your own account (Windows Security permissions; no group/public access). Never paste credentials into chat or copy them into fixtures. Share each selected workbook with the service-account email as **Viewer**; public-link sharing is unnecessary. The diagnostic never prints the email, key or tokens. Windows ACL verification is a manual setup requirement; POSIX files with group/other permission bits are rejected.
 
@@ -131,3 +131,27 @@ Phase 1B-R reconciles `dnd5e_v0_1`, `dnd5e_v0_2`, `sw5e_v0_1_1` and `dbznd5e_v0_
 The completed live evidence is user-run/reported, not agent-run; no live IDs or credential paths are repeated here and closeout did not repeat live access. See [Phase 1B closeout](docs/PHASE_1B_CLOSEOUT.md) for fresh offline verification, preservation and the exact baseline proposal. Project version remains **0.1.0**; **v0.2.0 is a recommendation requiring separate release approval**, not an already-created release. Phase 1C is not implemented or authorized.
 
 The current correction-pass results are in [Phase 1B-R implementation evidence](docs/PHASE_1B_R_IMPLEMENTATION.md): 1,495 offline tests pass, including all 114 unchanged baseline tests. Authentication, transport, dependencies and exit classifications were not changed during reconciliation.
+
+## Phase 1C-A: transient character preview
+
+`sheets preview` is a separate read-only local operation. It detects the accepted template, extracts a bounded evaluated snapshot into immutable memory-only models and displays it to the invoking terminal. It does **not** register, select, persist, refresh, spend resources or add Discord character commands. `sheets inspect` retains its existing shape-only output, including `Character import: Not implemented`; no-argument startup remains the existing dice/macro bot.
+
+```powershell
+# The reviewed workspace has the corrected installed .venv-phase1car.
+# For a fresh checkout only, create a NEW isolated environment and install
+# python -m pip install -e '.[dev,sheets]' there. Preserve existing environments.
+# Reuse the Phase 1B external-key/Viewer setup; never send key contents to chat.
+.\.venv-phase1car\Scripts\python -m dragongear sheets preview --help
+.\.venv-phase1car\Scripts\python -m dragongear sheets preview '<spreadsheet ID or canonical URL>'
+$LASTEXITCODE
+```
+
+Help/invalid-reference parsing precede authentication. No Discord token, macro database, bot logger or workers are needed. The optional Sheets extra, credential path and readonly scope are unchanged; `.env.example` is still documentation rather than automatic dotenv loading. Preserve all eight existing workspace environments: closeout creates/reinstalls none. The commands above describe optional operator usage, not an instruction to repeat live acceptance during closeout.
+
+**CA11 acceptance is complete after reconciliation:** initial user-run campaign seven full passes/one partial, corrected positive reruns five/five passed; the original three negative live passes were not repeated. The user confirmed the final blank-SW exit0 and no spreadsheet modifications in both campaigns. The agent performed no live preview or independent screenshot/Drive audit. See [acceptance provenance](docs/PHASE_1C_A_ACCEPTANCE.md) and [fresh closeout verification / exact proposal](docs/PHASE_1C_A_CLOSEOUT.md). These current records supersede then-pending statements in the preserved historical implementation reports.
+
+Successful previews exit **0** and distinguish `ready` (future registration review only) from `incomplete_identity` (blank/unfilled name or required class identity). A recognized template with invalid/unavailable required extraction data exits **6**, `invalid_character_data`, with safe issue codes/field addresses. Existing 2/3/4/5 reference/config/dependency, auth/access, API/network/response and unsupported/ambiguous-template categories remain unchanged. Genuine programming errors are not disguised as data failures.
+
+Base abilities are optional reported metadata; effective Combat scores/modifiers/saves and skill totals are authoritative. Adjustments are never added twice. HP and point pools are sheet-reported, with inconsistencies shown rather than clamped/recomputed. For D&D slots **checked = expended**; legacy capacity/remaining stay unknown. Upgraded regular/Pact pools use the first reported-capacity boxes only. SW tracks share one character level and have independent Force/Tech pools. DBZ current BP is D31 and maximum BP E31; Power Level is reported, Arts ranks are independent safe textual labels and Arts die text is inert. The nine exact instructional custom rows are quiet only with unused contextual values; real partial configurations remain diagnosable.
+
+Output is sanitized/bounded, with no source reference, raw formulas/grids, player name, key path or diagnostic export/log. See [exact extraction mapping](docs/CHARACTER_EXTRACTION_MAPPING.md), [historical implementation evidence](docs/PHASE_1C_A_IMPLEMENTATION.md) and [historical reconciliation evidence](docs/PHASE_1C_A_R_IMPLEMENTATION.md). Only four fixed profiles are recognized; this is not rules/formula validation or a transactionally consistent snapshot. Populated upgraded-D&D/DBZ&D remain synthetic-only; their live references were blank. Conservative text/header checks, possible upstream IFERROR masking, unknown legacy capacity, optional unavailable metadata, retained source HP discrepancies and the Google Python3.10 warning remain. No Phase 1C-B/C storage, grants, active selection, synchronization or character-aware dice commands are implemented. A future v0.3.0 release is recommended subject to separate approval; no version bump or release action is part of closeout.

@@ -224,13 +224,13 @@ def classify(workbook,values,formulas):
     return Detection('recognized',TEMPLATES[template],template,evidence)
 
 
-def inspect_workbook(client,reference):
+def _inspect_with_evidence(client,reference):
     workbook=client.metadata(reference)
     tabs={t.title:t for t in workbook.tabs}
     if not COMMON<=tabs.keys():
         status='ambiguous' if DND<=tabs.keys() and SW<=tabs.keys() else 'unsupported'
         evidence='conflicting casting-family tabs' if status=='ambiguous' else 'missing required common tabs'
-        return workbook,Detection(status,None,None,(evidence,))
+        return workbook,Detection(status,None,None,(evidence,)),()
     ranges=[]
     for sheet,cells in PROBES:
         if sheet not in tabs: continue
@@ -240,7 +240,13 @@ def inspect_workbook(client,reference):
                 or (tab.columns is not None and bound.end_column>tab.columns)):
             continue  # unavailable evidence, never manufactured blanks
         ranges.append(text)
-    if not ranges: return workbook,Detection('unsupported',None,None,('required probe evidence unavailable',))
+    if not ranges: return workbook,Detection('unsupported',None,None,('required probe evidence unavailable',)),()
     values=client.ranges(reference,ranges,RenderMode.VALUES)
     formulas=client.ranges(reference,ranges,RenderMode.FORMULAS)
-    return workbook,classify(workbook,values,formulas)
+    return workbook,classify(workbook,values,formulas),values
+
+
+def inspect_workbook(client,reference):
+    # Public selector-only interface and exact request behavior are preserved.
+    workbook,detection,_=_inspect_with_evidence(client,reference)
+    return workbook,detection

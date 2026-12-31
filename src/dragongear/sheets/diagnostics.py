@@ -28,12 +28,28 @@ def main(argv=None, *, client_factory=SheetsClient):
     actions=sheets.add_subparsers(dest='action',required=True,parser_class=Parser)
     inspect=actions.add_parser('inspect',help='Inspect a workbook structure; no character importing.')
     inspect.add_argument('reference',help='Spreadsheet ID or canonical Google Sheets HTTPS URL')
+    preview=actions.add_parser('preview',help='Transient character preview; distinct from shape-only inspect; no data saved.')
+    preview.add_argument('reference',help='Spreadsheet ID or canonical Google Sheets HTTPS URL')
     args=parser.parse_args(argv)
     client=None
     try:
         reference=parse_reference(args.reference)
         client=client_factory()
-        workbook,result=inspect_workbook(client,reference)
+        if args.action=='preview':
+            from dragongear.characters.service import preview_workbook
+            from dragongear.characters.formatting import render_preview
+            from dragongear.characters.models import CharacterDataError
+            try:
+                outcome=preview_workbook(client,reference)
+            except CharacterDataError as error:
+                print(f'{error.category}: {error}',file=sys.stderr)
+                return error.exit_code
+            if outcome.character is not None:
+                print(render_preview(outcome.character))
+                return 0
+            workbook,result=outcome.workbook,outcome.detection
+        else:
+            workbook,result=inspect_workbook(client,reference)
         print(f'Spreadsheet: {safe_title(workbook.title)}')
         print(f'System: {result.system or "Unknown"}')
         print(f'Template ID: {result.template_id or "None"}')
