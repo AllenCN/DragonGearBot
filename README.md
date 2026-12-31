@@ -1,6 +1,6 @@
 # DragonGearBot
 
-Independent Python 3.10+ Discord prefix bot, with optional standalone read-only Sheets inspection and transient character preview. Phase 1C-A (including reconciliation) is functionally accepted and baseline-ready for review; declared/installed version remains **0.2.0**, with no new release created. DiceGear supplies behavioral reference only; it is never imported. Persistent character importing, registration and Discord character commands are not implemented. The production prefix remains undecided: **you must configure it**. `dg.` is rejected to prevent DiceGear collisions.
+Independent Python 3.10+ Discord prefix bot, with optional standalone read-only Sheets inspection and transient character preview. Accepted baseline is **v0.3.0**. Phase 1C-B1 adds a separate trusted local operator character registry, offline-verified with user-run acceptance pending. DiceGear supplies behavioral reference only; it is never imported. Discord character commands and character-aware rolls remain unimplemented. The production prefix remains undecided: **you must configure it**. `dg.` is rejected to prevent DiceGear collisions.
 
 ## Local setup
 
@@ -155,3 +155,31 @@ Successful previews exit **0** and distinguish `ready` (future registration revi
 Base abilities are optional reported metadata; effective Combat scores/modifiers/saves and skill totals are authoritative. Adjustments are never added twice. HP and point pools are sheet-reported, with inconsistencies shown rather than clamped/recomputed. For D&D slots **checked = expended**; legacy capacity/remaining stay unknown. Upgraded regular/Pact pools use the first reported-capacity boxes only. SW tracks share one character level and have independent Force/Tech pools. DBZ current BP is D31 and maximum BP E31; Power Level is reported, Arts ranks are independent safe textual labels and Arts die text is inert. The nine exact instructional custom rows are quiet only with unused contextual values; real partial configurations remain diagnosable.
 
 Output is sanitized/bounded, with no source reference, raw formulas/grids, player name, key path or diagnostic export/log. See [exact extraction mapping](docs/CHARACTER_EXTRACTION_MAPPING.md), [historical implementation evidence](docs/PHASE_1C_A_IMPLEMENTATION.md) and [historical reconciliation evidence](docs/PHASE_1C_A_R_IMPLEMENTATION.md). Only four fixed profiles are recognized; this is not rules/formula validation or a transactionally consistent snapshot. Populated upgraded-D&D/DBZ&D remain synthetic-only; their live references were blank. Conservative text/header checks, possible upstream IFERROR masking, unknown legacy capacity, optional unavailable metadata, retained source HP discrepancies and the Google Python3.10 warning remain. No Phase 1C-B/C storage, grants, active selection, synchronization or character-aware dice commands are implemented. A future v0.3.0 release is recommended subject to separate approval; no version bump or release action is part of closeout.
+
+
+## Phase 1C-B1: trusted local character registry (offline review)
+
+`characters` (plural) is a standalone trusted operator CLI, distinct from future Discord commands. It uses a **separate explicit SQLite file**, never the macro DB. Init alone creates a registry; no bot startup wiring or production character database is provided. Existing `sheets inspect` and transient `sheets preview` are unchanged. B11 operator-run acceptance is pending; do not interpret automated tests as live acceptance.
+
+The reviewed workspace has new isolated `.venv-phase1cb1` and `.venv-phase1cb1-base` environments; all prior environments remain untouched. For a fresh checkout only, create a NEW environment and install the existing dev/sheets extras there; do not overwrite existing environments. Cached list/status/show/select/active/clear/revoke and help work without Google dependencies; real register/refresh need the accepted optional Sheets extra and existing external restricted credentials. No automatic dotenv loading or background refresh.
+
+Operator usage after review, with a NEW disposable path in an existing private directory **outside the repository**, never any macro/production DB (synthetic owner/guild identifiers only):
+
+```powershell
+$python = '.\.venv-phase1cb1\Scripts\python.exe'
+$db = '<new private disposable database path>'
+& $python -m dragongear characters --help
+& $python -m dragongear characters --db $db init
+& $python -m dragongear characters --db $db register --owner 1001 --alias blue '<existing populated user-controlled reference>'
+& $python -m dragongear characters --db $db select --owner 1001 --alias blue --guild 2001
+& $python -m dragongear characters --db $db active --owner 1001 --guild 2001
+& $python -m dragongear characters --db $db show --owner 1001 --alias blue
+& $python -m dragongear characters --db $db refresh --owner 1001 --alias blue
+# Check echo $LASTEXITCODE immediately after each command.
+```
+
+Aliases are stable owner-scoped ASCII lowercase keys; one canonical source has one owner globally. Operator revoke then re-register is the only transfer/retarget path and clears old selections. Independent owner/guild and owner/DM selection, no fallback or automatic selection. CLI --owner is a **trusted host parameter**, not Discord authentication; B2 must use actual event identities. No guild-admin or cross-owner browsing, arbitrary owner-supplied sources or shared grants.
+
+Snapshots are ready normalized last-successful reads, read-only resources, never live synchronization. Blank templates remain preview-only. Explicit manual refresh uses stored source; confirmed workbook access failure suspends show/select across all contexts until committed ready same-profile refresh (or deliberate revoke/re-register). Other failures preserve last-known-good with explicit stale/failure status; pending/interrupted attempts are not success. Revoke deletes logical records/selections, not guaranteed forensic erasure from SQLite pages/journals/backups.
+
+Registry and journal contain sensitive normalized character data: use restricted OS directory/file permissions, protect backups, never commit/upload/export them. POSIX modes enforced; Windows ACL restriction requires operator verification and is not claimed audited or encrypted. Portable path checks are not a general hostile-filesystem sandbox. No migration/repair of existing databases. No Discord character commands, bot registry wiring, automatic sync, character-aware rolls, resource mutation or sheet writeback. See [exact schema/codec/transactions](docs/CHARACTER_REGISTRY_SCHEMA.md) and [implementation evidence/B11 handoff](docs/PHASE_1C_B1_IMPLEMENTATION.md).

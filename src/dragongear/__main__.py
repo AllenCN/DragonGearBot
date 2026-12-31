@@ -5,6 +5,9 @@ from .config import Config
 
 
 def main(argv=None):
+    if argv and argv[0]=='characters':
+        from .characters.admin import main as character_main
+        raise SystemExit(character_main(argv[1:]))
     if argv:
         from .sheets.diagnostics import main as diagnostic_main
         raise SystemExit(diagnostic_main(argv))
